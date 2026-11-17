@@ -11,5 +11,5 @@ fun RouteLabRoute() {
     val scope = rememberCoroutineScope()
     val holder = remember(scope) { RouteLabStateHolder(scope) }
     val state by holder.state.collectAsState()
-    RouteLabPage(state = state, onEvent = holder::onEvent)
+    RouteLabScreen(state = state, onEvent = holder::onEvent)
 }

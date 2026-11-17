@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,22 +35,7 @@ fun RouteLabDrawer(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
             }
             AlertSelector(state = state, onEvent = onEvent, modifier = Modifier.fillMaxWidth())
             AlgorithmSelector(state.algorithm, onEvent, modifier = Modifier.fillMaxWidth())
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Execução", style = MaterialTheme.typography.titleMedium)
-                    Text("${state.selectedAlerts.size} alertas selecionados")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onEvent(RouteLabEvent.Calculate) }, enabled = !state.running && state.selectedAlerts.isNotEmpty()) {
-                            Text("Calcular rota")
-                        }
-                        if (state.running) {
-                            OutlinedButton(onClick = { onEvent(RouteLabEvent.Cancel) }) { Text("Cancelar") }
-                        }
-                    }
-                    if (state.running) CircularProgressIndicator()
-                    state.message?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-            }
+            ExecutionPanel(state = state, onEvent = onEvent)
             RouteSummary(state = state, modifier = Modifier.fillMaxWidth())
         }
     }
