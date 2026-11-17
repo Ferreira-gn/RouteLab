@@ -1,0 +1,15 @@
+package org.ferreiragn.routelab.presentation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+
+@Composable
+fun RouteLabRoute() {
+    val scope = rememberCoroutineScope()
+    val holder = remember(scope) { RouteLabStateHolder(scope) }
+    val state by holder.state.collectAsState()
+    RouteLabPage(state = state, onEvent = holder::onEvent)
+}

@@ -1,4 +1,22 @@
-This is a Kotlin Multiplatform project targeting Desktop (JVM).
+# RouteLab
+
+MVP desktop em Kotlin + Compose Multiplatform para explorar rotas do Homem-Aranha em um cenário sintético reproduzível.
+
+O MVP permite selecionar alertas no mapa, escolher entre Vizinho mais próximo, Vizinho + 2-opt, Força bruta e Held-Karp, calcular a rota e visualizar o caminho viário expandido. Os algoritmos recebem uma matriz de custos derivada do menor caminho no grafo sintético; a rota é validada antes de ser exibida.
+
+## Executar
+
+```bash
+./gradlew :desktopApp:run
+```
+
+## Testar
+
+```bash
+./gradlew :shared:jvmTest
+```
+
+O cenário atual é sintético e não representa a geografia real de Nova York. A cidade fictícia possui mais de 100 pontos gerados com semente fixa, muitos acessos sem saída (logo, o grafo não é hamiltoniano), zonas urbanas, parques, uma baía e um rio. Todos os pontos, exceto a base, são alertas comuns que podem ser selecionados e removidos. A camada visual é uma composição original inspirada em mapas urbanos, sem dados geográficos reais.
 
 * [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
   It contains several subfolders:
