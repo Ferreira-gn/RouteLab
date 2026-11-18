@@ -21,27 +21,37 @@ import androidx.compose.ui.unit.dp
 fun MapsPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Mapas", style = MaterialTheme.typography.headlineSmall)
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = !state.running) { onEvent(RouteLabEvent.SelectMap(MapOption.SYNTHETIC_MANHATTAN)) },
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            shape = RoundedCornerShape(20.dp),
-        ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(state.activeMap.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text("SELECIONADO", color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelMedium)
+        Text("Escolha uma instância para visualizar e calcular a rota.", style = MaterialTheme.typography.bodyMedium)
+        MapOption.entries.forEach { map ->
+            val selected = map == state.activeMap
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !state.running && !selected) { onEvent(RouteLabEvent.SelectMap(map)) },
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                ),
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(map.title, style = MaterialTheme.typography.titleMedium)
+                        Text(if (selected) "SELECIONADO" else "ABRIR", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Text(map.subtitle, style = MaterialTheme.typography.bodySmall)
+                    if (selected) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DrawerMetricCard("Nós", state.nodes.size.toString(), Modifier.weight(1f))
+                            DrawerMetricCard("Arestas", state.edges.size.toString(), Modifier.weight(1f))
+                        }
+                        Text("Grafo não direcionado · pesos em unidades de distância", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-                Text(state.activeMap.subtitle, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text("Não representa a geografia real da cidade.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DrawerMetricCard("Nós", state.nodes.size.toString(), Modifier.weight(1f))
-                    DrawerMetricCard("Arestas", state.edges.size.toString(), Modifier.weight(1f))
-                }
-                Text("Grafo não direcionado · pesos em unidades de distância", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(if (state.running) "Bloqueado durante execução" else "Mapa selecionado", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
+        Text(
+            if (state.running) "A troca fica bloqueada durante a execução." else "Os mapas são sintéticos e não representam a geografia real.",
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }

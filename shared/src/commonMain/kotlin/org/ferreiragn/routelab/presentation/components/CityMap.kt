@@ -39,19 +39,27 @@ fun CityMap(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modifier: Mo
             }
         },
     ) {
-        drawRect(Color(0xFFE8EEF0))
-        drawUrbanZones()
-        drawWaterways()
-        drawParks()
+        val referenceGraph = state.activeMap != MapOption.SYNTHETIC_MANHATTAN
+        drawRect(if (referenceGraph) Color(0xFFF9FAFC) else Color(0xFFE8EEF0))
+        if (!referenceGraph) {
+            drawUrbanZones()
+            drawWaterways()
+            drawParks()
+        }
 
         state.edges.forEach { edge ->
             val from = nodeById.getValue(edge.from)
             val to = nodeById.getValue(edge.to)
             drawLine(
-                if (edge.kind == StreetEdgeKind.AVENUE) Color(0xFF879AA2) else Color(0xFFB8C4C9),
+                when {
+                    referenceGraph && state.activeMap == MapOption.FIVE_POINTS -> Color(0xFF4B5563)
+                    referenceGraph -> Color(0xFF7A9CC6)
+                    edge.kind == StreetEdgeKind.AVENUE -> Color(0xFF879AA2)
+                    else -> Color(0xFFB8C4C9)
+                },
                 Offset(size.width * from.x, size.height * from.y),
                 Offset(size.width * to.x, size.height * to.y),
-                strokeWidth = if (edge.kind == StreetEdgeKind.AVENUE) 5f else 2.5f,
+                strokeWidth = if (referenceGraph) 2.5f else if (edge.kind == StreetEdgeKind.AVENUE) 5f else 2.5f,
                 cap = StrokeCap.Round,
             )
         }
@@ -74,19 +82,25 @@ fun CityMap(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modifier: Mo
             val color = when {
                 node.kind == StreetNodeKind.BASE -> Color(0xFF143E59)
                 node.id in state.selectedAlerts -> Color(0xFFE04B3F)
+                referenceGraph -> Color(0xFF28588A)
                 node.kind == StreetNodeKind.ALERT -> Color(0xFF8D3E55)
                 else -> Color(0xFF5C7680)
             }
             val radius = when (node.kind) {
-                StreetNodeKind.BASE -> 14f
-                StreetNodeKind.ALERT -> 10.5f
+                StreetNodeKind.BASE -> if (referenceGraph) 13f else 14f
+                StreetNodeKind.ALERT -> if (referenceGraph) 11.5f else 10.5f
                 StreetNodeKind.INTERSECTION -> 8f
             }
             if (node.id in state.selectedAlerts) drawCircle(Color(0x55E04B3F), radius + 6f, point)
             if (node.kind == StreetNodeKind.BASE) drawBaseMarker(point)
             else {
-                drawCircle(color, radius, point)
-                if (node.kind != StreetNodeKind.INTERSECTION) drawCircle(Color(0xFFEFF6F5), radius / 2.4f, point)
+                if (referenceGraph) {
+                    drawCircle(Color.White, radius + 2f, point)
+                    drawCircle(color, radius, point, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
+                } else {
+                    drawCircle(color, radius, point)
+                    if (node.kind != StreetNodeKind.INTERSECTION) drawCircle(Color(0xFFEFF6F5), radius / 2.4f, point)
+                }
             }
         }
     }

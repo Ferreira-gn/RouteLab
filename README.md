@@ -4,6 +4,8 @@ MVP desktop em Kotlin + Compose Multiplatform para explorar rotas do Homem-Aranh
 
 O MVP permite selecionar alertas no mapa, escolher entre Vizinho mais próximo, Vizinho + 2-opt, Força bruta e Held-Karp, calcular a rota e visualizar o caminho viário expandido. Os algoritmos recebem uma matriz de custos derivada do menor caminho no grafo sintético; a rota é validada antes de ser exibida.
 
+O menu **Mapas** oferece três cenários reproduzíveis: o grafo de referência com 5 pontos, o grafo de referência com 18 pontos e a carta urbana sintética ampla. A troca de cenário recria a seleção de alertas e limpa qualquer rota calculada no mapa anterior; os dois primeiros usam uma apresentação neutra de grafo para facilitar a leitura da instância.
+
 ## Executar
 
 ```bash

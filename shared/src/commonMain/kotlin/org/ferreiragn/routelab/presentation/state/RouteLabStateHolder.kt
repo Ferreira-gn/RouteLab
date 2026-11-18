@@ -11,6 +11,7 @@ import org.ferreiragn.routelab.application.AlgorithmOption
 import org.ferreiragn.routelab.application.RoutePlanner
 import org.ferreiragn.routelab.application.RoutePlanningResult
 import org.ferreiragn.routelab.application.SyntheticCity
+import org.ferreiragn.routelab.application.SyntheticMap
 import org.ferreiragn.routelab.domain.graph.StreetEdge
 import org.ferreiragn.routelab.domain.graph.StreetNode
 import kotlin.time.measureTime
@@ -40,7 +41,16 @@ enum class DrawerPanel(val title: String, val glyph: String) {
 }
 
 enum class MapOption(val title: String, val subtitle: String) {
-    SYNTHETIC_MANHATTAN("Manhattan sintético", "Cenário reproduzível · Nova York esquemática"),
+    FIVE_POINTS("Mapa com 5 pontos", "Instância pequena · referência didática"),
+    EIGHTEEN_POINTS("Mapa com 18 pontos", "Instância intermediária · referência didática"),
+    SYNTHETIC_MANHATTAN("Carta urbana", "Cenário amplo reproduzível · cidade esquemática");
+
+    val scenario: SyntheticMap
+        get() = when (this) {
+            FIVE_POINTS -> SyntheticMap.FIVE_POINTS
+            EIGHTEEN_POINTS -> SyntheticMap.EIGHTEEN_POINTS
+            SYNTHETIC_MANHATTAN -> SyntheticMap.URBAN_GRID
+        }
 }
 
 enum class ExecutionStatus { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED, FAILED }
@@ -90,7 +100,7 @@ class RouteLabStateHolder(
             RouteLabEvent.Cancel -> cancelCurrentExecution()
             RouteLabEvent.ToggleDrawer -> _state.value = _state.value.copy(drawerOpen = !_state.value.drawerOpen)
             is RouteLabEvent.SelectDrawerPanel -> _state.value = _state.value.copy(drawerPanel = event.panel)
-            is RouteLabEvent.SelectMap -> if (!_state.value.running) _state.value = _state.value.copy(activeMap = event.map)
+            is RouteLabEvent.SelectMap -> selectMap(event.map)
             RouteLabEvent.CloseDrawer -> _state.value = _state.value.copy(drawerOpen = false)
             RouteLabEvent.PauseExecution -> if (_state.value.running) {
                 executionId++
@@ -101,6 +111,25 @@ class RouteLabStateHolder(
             RouteLabEvent.ResumeExecution -> if (_state.value.executionStatus == ExecutionStatus.PAUSED) calculate()
             RouteLabEvent.ResetExecution -> resetExecution()
         }
+    }
+
+    private fun selectMap(map: MapOption) {
+        if (_state.value.running || map == _state.value.activeMap) return
+        val graph = SyntheticCity.graphFor(map.scenario)
+        val selectedAlerts = graph.nodes.filter { it.selectableAlert }.take(3).map { it.id }.toSet()
+        _state.value = _state.value.copy(
+            activeMap = map,
+            nodes = graph.nodes,
+            edges = graph.edges,
+            selectedAlerts = selectedAlerts,
+            route = emptyList(),
+            roadPath = emptyList(),
+            cost = null,
+            elapsedMillis = null,
+            lastExecution = null,
+            executionStatus = ExecutionStatus.IDLE,
+            message = "Mapa alterado para ${map.title}.",
+        )
     }
 
     private fun toggleAlert(id: Int) {
@@ -114,6 +143,7 @@ class RouteLabStateHolder(
         calculation?.cancel()
         val currentExecutionId = ++executionId
         val snapshot = _state.value
+        val planner = RoutePlanner(SyntheticCity.graphFor(snapshot.activeMap.scenario))
         _state.value = snapshot.copy(running = true, executionStatus = ExecutionStatus.RUNNING, message = null, route = emptyList(), roadPath = emptyList(), cost = null)
         calculation = scope.launch(Dispatchers.Default) {
             val prepared = planner.prepare(snapshot.selectedAlerts.sorted())
