@@ -17,8 +17,8 @@ class ForcaBruta(
 
     override fun resolver(distancias: MatrizDistancias): SolucaoTsp? {
         val n = distancias.tamanho
-        require(n <= limiteDeCidades) {
-            "Força bruta limitada a $limiteDeCidades pontos (recebeu $n)."
+        if (n > limiteDeCidades) {
+            throw LimiteComputacionalException("Força bruta limitada a $limiteDeCidades pontos (recebeu $n).")
         }
         if (n == 1) return SolucaoTsp(0L, listOf(0))
         return Busca(distancias, usarPoda).executar()

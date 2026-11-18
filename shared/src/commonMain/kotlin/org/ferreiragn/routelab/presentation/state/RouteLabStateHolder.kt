@@ -114,6 +114,9 @@ class RouteLabStateHolder(
     private var executionId: Long = 0
 
     fun onEvent(event: RouteLabEvent) {
+        if (_state.value.message != null) {
+            _state.value = _state.value.copy(message = null)
+        }
         when (event) {
             is RouteLabEvent.ToggleAlert -> toggleAlert(event.id)
             is RouteLabEvent.SelectAlgorithm -> {
@@ -131,7 +134,7 @@ class RouteLabStateHolder(
                 executionId++
                 calculation?.cancel()
                 calculation = null
-                _state.value = _state.value.copy(running = false, executionStatus = ExecutionStatus.PAUSED, message = "Execução pausada.")
+                _state.value = _state.value.copy(running = false, executionStatus = ExecutionStatus.PAUSED)
             }
             RouteLabEvent.ResumeExecution -> if (_state.value.executionStatus == ExecutionStatus.PAUSED) calculate()
             RouteLabEvent.ResetExecution -> resetExecution()
@@ -153,7 +156,6 @@ class RouteLabStateHolder(
             elapsedMillis = null,
             lastExecution = null,
             executionStatus = ExecutionStatus.IDLE,
-            message = "Tabela ${mode.title.lowercase()} selecionada.",
         )
     }
 
@@ -174,7 +176,6 @@ class RouteLabStateHolder(
             elapsedMillis = null,
             lastExecution = null,
             executionStatus = ExecutionStatus.IDLE,
-            message = "Mapa alterado para ${map.title}.",
         )
     }
 
@@ -201,7 +202,7 @@ class RouteLabStateHolder(
                 is RoutePlanningResult.Success -> _state.value.copy(
                     running = false,
                     executionStatus = ExecutionStatus.COMPLETED,
-                    message = "Rota validada: base → alertas selecionados → base.",
+                    message = null,
                     route = resolved.plan.stopIds,
                     roadPath = resolved.plan.roadPath,
                     cost = resolved.plan.cost,
@@ -223,7 +224,7 @@ class RouteLabStateHolder(
                 is RoutePlanningResult.Failure -> _state.value.copy(
                     running = false,
                     executionStatus = ExecutionStatus.FAILED,
-                    message = resolved.message,
+                    message = resolved.message.takeIf { resolved.isComputationalLimit },
                     elapsedMillis = elapsed.inWholeMilliseconds,
                     lastExecution = ExecutionMetricsUiState(
                         algorithm = snapshot.algorithm,

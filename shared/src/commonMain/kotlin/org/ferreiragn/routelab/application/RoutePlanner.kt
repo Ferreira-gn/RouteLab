@@ -5,6 +5,7 @@ import org.ferreiragn.routelab.domain.algorithm.ForcaBruta
 import org.ferreiragn.routelab.domain.algorithm.HeuristicaComMelhoria
 import org.ferreiragn.routelab.domain.algorithm.HeldKarp
 import org.ferreiragn.routelab.domain.algorithm.MatrizDistancias
+import org.ferreiragn.routelab.domain.algorithm.LimiteComputacionalException
 import org.ferreiragn.routelab.domain.algorithm.ResolvedorTsp
 import org.ferreiragn.routelab.domain.algorithm.SolucaoTsp
 import org.ferreiragn.routelab.domain.algorithm.VizinhoMaisProximo
@@ -18,7 +19,6 @@ enum class RouteTableMode(val title: String, val description: String) {
 enum class AlgorithmCategory(val title: String) {
     FIXED("Fixo"),
     HEURISTIC("Heurístico"),
-    META_HEURISTIC("Meta-heurístico"),
 }
 
 enum class AlgorithmOption(
@@ -50,7 +50,7 @@ data class RoutePlan(
 
 sealed interface RoutePlanningResult {
     data class Success(val plan: RoutePlan) : RoutePlanningResult
-    data class Failure(val message: String) : RoutePlanningResult
+    data class Failure(val message: String, val isComputationalLimit: Boolean = false) : RoutePlanningResult
 }
 
 class RoutePlanner(private val graph: StreetGraph) {
@@ -82,6 +82,11 @@ class RoutePlanner(private val graph: StreetGraph) {
         }
         val solution = try {
             solver.resolver(problem.distances)
+        } catch (error: LimiteComputacionalException) {
+            return RoutePlanningResult.Failure(
+                message = error.message ?: "O algoritmo atingiu o limite computacional.",
+                isComputationalLimit = true,
+            )
         } catch (error: IllegalArgumentException) {
             return RoutePlanningResult.Failure(error.message ?: "O algoritmo não aceita esta instância.")
         }

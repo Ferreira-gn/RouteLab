@@ -21,8 +21,8 @@ class HeldKarp(private val limiteDeCidades: Int = 22) : ResolvedorTsp {
 
     override fun resolver(distancias: MatrizDistancias): SolucaoTsp? {
         val n = distancias.tamanho
-        require(n <= limiteDeCidades) {
-            "Held-Karp limitado a $limiteDeCidades pontos (recebeu $n)."
+        if (n > limiteDeCidades) {
+            throw LimiteComputacionalException("Held-Karp limitado a $limiteDeCidades pontos (recebeu $n).")
         }
         if (n == 1) return SolucaoTsp(0L, listOf(0))
 

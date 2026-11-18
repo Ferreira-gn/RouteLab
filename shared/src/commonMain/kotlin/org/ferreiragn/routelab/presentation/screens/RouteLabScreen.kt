@@ -47,7 +47,6 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
             androidx.compose.foundation.layout.Column(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
             ) {
-                RouteLabHeader()
                 MapViewport(state = state, onEvent = onEvent, modifier = Modifier.weight(1f))
             }
             if (state.drawerOpen) {

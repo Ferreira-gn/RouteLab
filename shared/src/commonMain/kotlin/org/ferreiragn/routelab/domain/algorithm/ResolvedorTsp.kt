@@ -1,5 +1,7 @@
 package org.ferreiragn.routelab.domain.algorithm
 
+class LimiteComputacionalException(message: String) : IllegalArgumentException(message)
+
 /** Contrato comum a todos os algoritmos que constroem uma rota do zero. */
 interface ResolvedorTsp {
     val nome: String
@@ -8,7 +10,7 @@ interface ResolvedorTsp {
      * Devolve a rota encontrada ou `null` quando não existe ciclo que use apenas
      * ligações existentes (só pode acontecer em matrizes com [MatrizDistancias.SEM_ARESTA]).
      *
-     * @throws IllegalArgumentException se a entrada ultrapassa o limite do algoritmo.
+     * @throws LimiteComputacionalException se a entrada ultrapassa o limite do algoritmo.
      */
     fun resolver(distancias: MatrizDistancias): SolucaoTsp?
 }

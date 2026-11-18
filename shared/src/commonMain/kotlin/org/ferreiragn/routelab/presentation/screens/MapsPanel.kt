@@ -49,9 +49,5 @@ fun MapsPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modifier: 
                 }
             }
         }
-        Text(
-            if (state.running) "A troca fica bloqueada durante a execução." else "Os mapas são sintéticos e não representam a geografia real.",
-            style = MaterialTheme.typography.labelMedium,
-        )
     }
 }

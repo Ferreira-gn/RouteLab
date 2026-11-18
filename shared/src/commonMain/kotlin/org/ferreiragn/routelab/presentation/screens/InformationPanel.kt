@@ -19,6 +19,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -63,7 +64,7 @@ fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, mod
                 )
             }
         }
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text("Observabilidade", style = MaterialTheme.typography.titleMedium)
         val metrics = state.lastExecution
         if (metrics == null) {
@@ -72,10 +73,18 @@ fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, mod
                 shape = RoundedCornerShape(18.dp),
             ) { Text("Ainda não há uma execução concluída.", modifier = Modifier.fillMaxWidth().padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = RoundedCornerShape(20.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = RoundedCornerShape(20.dp),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("ALGORITMO EM FOCO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(metrics.algorithm.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(
+                        metrics.algorithm.title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
                     Text("${metrics.algorithm.category.title} · ${metrics.algorithm.description}", color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
@@ -91,8 +100,6 @@ fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, mod
                 DrawerMetricCard("Nível de processamento", metrics.processingLevel.title, Modifier.weight(1f))
                 DrawerMetricCard("Tempo total", formatExecutionDuration(metrics.elapsedNanos), Modifier.weight(1f))
             }
-            Text("Peso em unidades de distância · iterações são o contador próprio do algoritmo; o nível classifica esse esforço.", style = MaterialTheme.typography.bodySmall)
-            Text("Tabela: ${metrics.routeTableMode.title} · ${metrics.tspStops} pontos TSP · ${metrics.graphNodes} nós e ${metrics.graphEdges} arestas no grafo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
