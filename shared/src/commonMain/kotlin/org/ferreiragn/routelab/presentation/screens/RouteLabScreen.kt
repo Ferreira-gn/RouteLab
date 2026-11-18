@@ -33,7 +33,7 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
     val palette = darkColorScheme(
         primary = androidx.compose.ui.graphics.Color(0xFFC5A8FF),
         secondary = androidx.compose.ui.graphics.Color(0xFFFFA45B),
-        background = androidx.compose.ui.graphics.Color(0xFF17151E),
+        background = androidx.compose.ui.graphics.Color(0xFF24212D),
         surface = androidx.compose.ui.graphics.Color(0xFF24212D),
         surfaceVariant = androidx.compose.ui.graphics.Color(0xFF342F40),
     )
