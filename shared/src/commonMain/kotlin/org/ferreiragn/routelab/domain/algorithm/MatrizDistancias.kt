@@ -42,6 +42,12 @@ class MatrizDistancias(valores: Array<IntArray>) {
     fun rotaEhPermutacao(rota: List<Int>): Boolean =
         rota.size == tamanho && rota.toSet() == (0 until tamanho).toSet()
 
+    /** Valida uma permutação que também fecha usando somente ligações existentes. */
+    fun rotaEhCiclo(rota: List<Int>): Boolean {
+        if (!rotaEhPermutacao(rota)) return false
+        return rota.indices.all { index -> existeAresta(rota[index], rota[(index + 1) % tamanho]) }
+    }
+
     companion object {
         /** Valor reservado para "sem ligação". Metade do limite do Int evita estouro nas somas. */
         const val SEM_ARESTA: Int = Int.MAX_VALUE / 4

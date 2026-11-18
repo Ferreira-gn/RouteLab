@@ -42,6 +42,20 @@ class RoutePlannerTest {
     }
 
     @Test
+    fun eighteenPointMapDoesNotDrawAnEdgeThroughAnotherIntersection() {
+        val nodes = SyntheticCity.eighteenPointGraph.nodes.associateBy { it.id }
+        SyntheticCity.eighteenPointGraph.edges.forEach { edge ->
+            val from = nodes.getValue(edge.from)
+            val to = nodes.getValue(edge.to)
+            nodes.values
+                .filter { it.id != edge.from && it.id != edge.to }
+                .forEach { node ->
+                    assertTrue(!liesOnSegment(node, from, to))
+                }
+        }
+    }
+
+    @Test
     fun shortestPathUsesStreetCostsAndReconstructsTheRoute() {
         val graph = StreetGraph(
             nodes = listOf(StreetNode(0, "Base", 0f, 0f), StreetNode(1, "A", 0f, 0f), StreetNode(2, "B", 0f, 0f)),
@@ -100,6 +114,9 @@ class RoutePlannerTest {
                 assertEquals(stops.size, stops.toSet().size)
                 assertEquals(graph.nodes.map { it.id }.toSet(), stops.toSet())
                 assertEquals(success.plan.stopIds.first(), success.plan.stopIds.last())
+                val roadStops = success.plan.roadPath.dropLast(1)
+                assertEquals(roadStops.size, roadStops.toSet().size)
+                assertEquals(success.plan.stopIds, success.plan.roadPath)
             }
         }
     }
@@ -151,4 +168,17 @@ private fun properlyCross(
     val secondAgainstFirstFrom = orientation(secondFrom, secondTo, firstFrom)
     val secondAgainstFirstTo = orientation(secondFrom, secondTo, firstTo)
     return firstAgainstSecondFrom * firstAgainstSecondTo < 0 && secondAgainstFirstFrom * secondAgainstFirstTo < 0
+}
+
+private fun liesOnSegment(
+    point: StreetNode,
+    first: StreetNode,
+    second: StreetNode,
+): Boolean {
+    val cross = (second.x - first.x) * (point.y - first.y) -
+        (second.y - first.y) * (point.x - first.x)
+    if (kotlin.math.abs(cross) > 0.0005f) return false
+    val withinX = point.x >= minOf(first.x, second.x) && point.x <= maxOf(first.x, second.x)
+    val withinY = point.y >= minOf(first.y, second.y) && point.y <= maxOf(first.y, second.y)
+    return withinX && withinY
 }

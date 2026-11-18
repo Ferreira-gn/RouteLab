@@ -91,7 +91,7 @@ object SyntheticCity {
         val positions = listOf(
             .06f to .52f, .08f to .20f, .24f to .13f, .43f to .13f, .63f to .10f,
             .80f to .17f, .95f to .06f, .23f to .39f, .47f to .33f, .67f to .39f,
-            .88f to .38f, .10f to .76f, .32f to .72f, .55f to .69f, .69f to .58f,
+            .88f to .38f, .10f to .76f, .32f to .78f, .55f to .69f, .69f to .58f,
             .50f to .90f, .70f to .86f, .88f to .81f,
         )
         val nodes = positions.mapIndexed { index, (x, y) ->

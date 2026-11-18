@@ -85,7 +85,7 @@ class RoutePlanner(private val graph: StreetGraph) {
     }
 
     private fun buildPlan(problem: PreparedRouteProblem, solution: SolucaoTsp): RoutePlanningResult {
-        if (!problem.distances.rotaEhPermutacao(solution.rota)) {
+        if (!problem.distances.rotaEhCiclo(solution.rota)) {
             return RoutePlanningResult.Failure("O algoritmo devolveu uma rota inválida.")
         }
         val expectedCost = problem.distances.custoDaRota(solution.rota)
@@ -99,6 +99,11 @@ class RoutePlanner(private val graph: StreetGraph) {
                     ?: return RoutePlanningResult.Failure("A rota contém um trecho viário inexistente.")
                 if (isEmpty()) addAll(leg) else addAll(leg.drop(1))
             }
+        }
+        if (problem.tableMode == RouteTableMode.DIRECT_EDGES &&
+            (roadPath.dropLast(1).size != roadPath.dropLast(1).toSet().size || roadPath != closed.map(problem.stopIds::get))
+        ) {
+            return RoutePlanningResult.Failure("A rota direta contém uma repetição ou uma interseção intermediária.")
         }
         return RoutePlanningResult.Success(
             RoutePlan((solution.rota + solution.rota.first()).map(problem.stopIds::get), roadPath, expectedCost),

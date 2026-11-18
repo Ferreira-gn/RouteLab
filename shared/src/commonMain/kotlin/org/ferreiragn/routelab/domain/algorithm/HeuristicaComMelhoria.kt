@@ -16,6 +16,7 @@ class HeuristicaComMelhoria(
     override fun resolver(distancias: MatrizDistancias): SolucaoTsp? {
         val inicial = construtor.resolver(distancias) ?: return null
         val rota = melhoria.melhorar(distancias, inicial.rota)
+        if (!distancias.rotaEhCiclo(rota)) return inicial
         return SolucaoTsp(distancias.custoDaRota(rota), rota)
     }
 }
