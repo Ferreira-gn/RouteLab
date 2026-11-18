@@ -16,5 +16,6 @@ interface ResolvedorTsp {
 /** Contrato dos algoritmos que partem de uma rota pronta e tentam encurtá-la. */
 interface MelhoriaDeRota {
     val nome: String
+    val iteracoes: Long
     fun melhorar(distancias: MatrizDistancias, rota: List<Int>): List<Int>
 }

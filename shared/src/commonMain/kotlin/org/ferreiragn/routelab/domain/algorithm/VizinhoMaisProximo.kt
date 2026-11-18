@@ -22,11 +22,13 @@ class VizinhoMaisProximo(private val inicio: Int = 0) : ResolvedorTsp {
         visitado[inicio] = true
 
         var falhou = false
+        var iteracoes = 0L
         repeat(n - 1) {
             val atual = rota.last()
             var proximo = -1
             var menor = Int.MAX_VALUE
             for (c in 0 until n) {
+                iteracoes++
                 if (visitado[c] || !distancias.existeAresta(atual, c)) continue
                 if (distancias[atual, c] < menor) {
                     menor = distancias[atual, c]
@@ -42,18 +44,21 @@ class VizinhoMaisProximo(private val inicio: Int = 0) : ResolvedorTsp {
         }
 
         if (!falhou && (n == 1 || distancias.existeAresta(rota.last(), inicio))) {
-            return SolucaoTsp(distancias.custoDaRota(rota), rota)
+            return SolucaoTsp(distancias.custoDaRota(rota), rota, iteracoes)
         }
         if (n > LIMITE_REPARO) return null
 
-        val reparada = BuscaDeCiclo(distancias, inicio).encontrar() ?: return null
-        return SolucaoTsp(distancias.custoDaRota(reparada), reparada)
+        val busca = BuscaDeCiclo(distancias, inicio)
+        val reparada = busca.encontrar() ?: return null
+        return SolucaoTsp(distancias.custoDaRota(reparada), reparada, iteracoes + busca.iteracoes)
     }
 
     private class BuscaDeCiclo(private val d: MatrizDistancias, private val inicio: Int) {
         private val n = d.tamanho
         private val rota = IntArray(n)
         private val usada = BooleanArray(n)
+        var iteracoes: Long = 0L
+            private set
 
         fun encontrar(): List<Int>? {
             rota[0] = inicio
@@ -62,6 +67,7 @@ class VizinhoMaisProximo(private val inicio: Int = 0) : ResolvedorTsp {
         }
 
         private fun visitar(posicao: Int): Boolean {
+            iteracoes++
             if (posicao == n) return d.existeAresta(rota[n - 1], inicio)
             val atual = rota[posicao - 1]
             val candidatos = (0 until n)

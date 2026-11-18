@@ -12,15 +12,19 @@ package org.ferreiragn.routelab.domain.algorithm
 class DoisOpt : MelhoriaDeRota {
 
     override val nome: String get() = "2-opt"
+    override var iteracoes: Long = 0L
+        private set
 
     override fun melhorar(distancias: MatrizDistancias, rota: List<Int>): List<Int> {
         require(distancias.ehSimetrica) { "O 2-opt exige matriz de distâncias simétrica." }
         val n = rota.size
+        iteracoes = 0L
         if (n < 4) return rota
 
         val t = rota.toIntArray()
         var melhorou = true
         while (melhorou) {
+            iteracoes++
             melhorou = false
             for (i in 1 until n - 1) {
                 for (j in i + 1 until n) {

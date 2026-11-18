@@ -70,9 +70,25 @@ data class ExecutionMetricsUiState(
     val graphEdges: Int,
     val tspStops: Int,
     val routeCost: Long?,
+    val visitedNodes: Int,
+    val traversedEdges: Int,
+    val iterations: Long,
+    val processingLevel: ProcessingLevel,
     val referenceCost: Long? = null,
     val referenceIsProvenOptimal: Boolean = false,
 )
+
+enum class ProcessingLevel(val title: String) {
+    LOW("Baixo"),
+    MEDIUM("Médio"),
+    HIGH("Alto"),
+}
+
+private fun processingLevel(iterations: Long): ProcessingLevel = when {
+    iterations < 100L -> ProcessingLevel.LOW
+    iterations < 10_000L -> ProcessingLevel.MEDIUM
+    else -> ProcessingLevel.HIGH
+}
 
 sealed interface RouteLabEvent {
     data class ToggleAlert(val id: Int) : RouteLabEvent
@@ -190,14 +206,38 @@ class RouteLabStateHolder(
                     roadPath = resolved.plan.roadPath,
                     cost = resolved.plan.cost,
                     elapsedMillis = elapsed.inWholeMilliseconds,
-                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, snapshot.routeTableMode, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, resolved.plan.cost),
+                    lastExecution = ExecutionMetricsUiState(
+                        algorithm = snapshot.algorithm,
+                        routeTableMode = snapshot.routeTableMode,
+                        elapsedNanos = elapsed.inWholeNanoseconds,
+                        graphNodes = snapshot.nodes.size,
+                        graphEdges = snapshot.edges.size,
+                        tspStops = snapshot.selectedAlerts.size + 1,
+                        routeCost = resolved.plan.cost,
+                        visitedNodes = resolved.plan.roadPath.toSet().size,
+                        traversedEdges = (resolved.plan.roadPath.size - 1).coerceAtLeast(0),
+                        iterations = resolved.plan.iterations,
+                        processingLevel = processingLevel(resolved.plan.iterations),
+                    ),
                 )
                 is RoutePlanningResult.Failure -> _state.value.copy(
                     running = false,
                     executionStatus = ExecutionStatus.FAILED,
                     message = resolved.message,
                     elapsedMillis = elapsed.inWholeMilliseconds,
-                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, snapshot.routeTableMode, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, null),
+                    lastExecution = ExecutionMetricsUiState(
+                        algorithm = snapshot.algorithm,
+                        routeTableMode = snapshot.routeTableMode,
+                        elapsedNanos = elapsed.inWholeNanoseconds,
+                        graphNodes = snapshot.nodes.size,
+                        graphEdges = snapshot.edges.size,
+                        tspStops = snapshot.selectedAlerts.size + 1,
+                        routeCost = null,
+                        visitedNodes = 0,
+                        traversedEdges = 0,
+                        iterations = 0,
+                        processingLevel = ProcessingLevel.LOW,
+                    ),
                 )
             }
         }

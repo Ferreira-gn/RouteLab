@@ -80,19 +80,19 @@ fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, mod
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DrawerMetricCard("Distância da rota", metrics.routeCost?.toString() ?: "Indisponível", Modifier.weight(1f))
+                DrawerMetricCard("Nós visitados", metrics.visitedNodes.toString(), Modifier.weight(1f))
+                DrawerMetricCard("Arestas passadas", metrics.traversedEdges.toString(), Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DrawerMetricCard("Peso total das arestas", metrics.routeCost?.toString() ?: "Indisponível", Modifier.weight(1f))
+                DrawerMetricCard("Iterações", metrics.iterations.toString(), Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DrawerMetricCard("Nível de processamento", metrics.processingLevel.title, Modifier.weight(1f))
                 DrawerMetricCard("Tempo total", formatExecutionDuration(metrics.elapsedNanos), Modifier.weight(1f))
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DrawerMetricCard("Nós viários", metrics.graphNodes.toString(), Modifier.weight(1f))
-                DrawerMetricCard("Arestas viárias", metrics.graphEdges.toString(), Modifier.weight(1f))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DrawerMetricCard("Pontos TSP", metrics.tspStops.toString(), Modifier.weight(1f))
-                DrawerMetricCard("Melhor referência", "Indisponível", Modifier.weight(1f))
-            }
-            Text("Tabela: ${metrics.routeTableMode.title} · preparação separada do TSP.", style = MaterialTheme.typography.bodySmall)
-            Text("Referência de ótimo, nós explorados e possibilidades avaliadas: indisponíveis nesta execução.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Peso em unidades de distância · iterações são o contador próprio do algoritmo; o nível classifica esse esforço.", style = MaterialTheme.typography.bodySmall)
+            Text("Tabela: ${metrics.routeTableMode.title} · ${metrics.tspStops} pontos TSP · ${metrics.graphNodes} nós e ${metrics.graphEdges} arestas no grafo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

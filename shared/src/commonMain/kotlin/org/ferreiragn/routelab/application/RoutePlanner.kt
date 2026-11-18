@@ -41,7 +41,12 @@ data class PreparedRouteProblem(
     val tableMode: RouteTableMode,
 )
 
-data class RoutePlan(val stopIds: List<Int>, val roadPath: List<Int>, val cost: Long)
+data class RoutePlan(
+    val stopIds: List<Int>,
+    val roadPath: List<Int>,
+    val cost: Long,
+    val iterations: Long,
+)
 
 sealed interface RoutePlanningResult {
     data class Success(val plan: RoutePlan) : RoutePlanningResult
@@ -106,7 +111,12 @@ class RoutePlanner(private val graph: StreetGraph) {
             return RoutePlanningResult.Failure("A rota direta contém uma repetição ou uma interseção intermediária.")
         }
         return RoutePlanningResult.Success(
-            RoutePlan((solution.rota + solution.rota.first()).map(problem.stopIds::get), roadPath, expectedCost),
+            RoutePlan(
+                stopIds = (solution.rota + solution.rota.first()).map(problem.stopIds::get),
+                roadPath = roadPath,
+                cost = expectedCost,
+                iterations = solution.iteracoes,
+            ),
         )
     }
 }

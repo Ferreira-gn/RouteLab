@@ -30,16 +30,18 @@ class ForcaBruta(
         private val usada = BooleanArray(n)
         private var melhorCusto = Long.MAX_VALUE
         private var melhorRota: IntArray? = null
+        private var iteracoes = 0L
 
         fun executar(): SolucaoTsp? {
             rota[0] = 0
             usada[0] = true
             visitar(posicao = 1, custoParcial = 0L)
             val encontrada = melhorRota ?: return null
-            return SolucaoTsp(melhorCusto, encontrada.toList())
+            return SolucaoTsp(melhorCusto, encontrada.toList(), iteracoes)
         }
 
         private fun visitar(posicao: Int, custoParcial: Long) {
+            iteracoes++
             if (poda && custoParcial >= melhorCusto) return
 
             if (posicao == n) {

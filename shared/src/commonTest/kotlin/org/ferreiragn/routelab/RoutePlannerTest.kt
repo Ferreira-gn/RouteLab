@@ -98,6 +98,32 @@ class RoutePlannerTest {
         assertEquals(setOf(1, 2, 4), success.plan.stopIds.drop(1).dropLast(1).toSet())
         assertTrue(success.plan.roadPath.first() == 0)
         assertTrue(success.plan.roadPath.last() == 0)
+        assertTrue(success.plan.iterations > 0)
+    }
+
+    @Test
+    fun routePlanKeepsExpandedRoadPathMetricsAvailable() {
+        val graph = StreetGraph(
+            nodes = listOf(
+                StreetNode(0, "Base", 0f, 0f),
+                StreetNode(1, "Cruzamento", 1f, 0f),
+                StreetNode(2, "Alerta", 2f, 0f),
+            ),
+            edges = listOf(
+                StreetEdge(0, 1, 5),
+                StreetEdge(1, 2, 3),
+            ),
+        )
+
+        val result = RoutePlanner(graph).solve(
+            RoutePlanner(graph).prepare(listOf(2), RouteTableMode.DIJKSTRA),
+            AlgorithmOption.NEAREST,
+        )
+
+        val success = assertIs<RoutePlanningResult.Success>(result)
+        assertEquals(listOf(0, 1, 2, 1, 0), success.plan.roadPath)
+        assertEquals(16, success.plan.cost)
+        assertTrue(success.plan.iterations > 0)
     }
 
     @Test

@@ -30,6 +30,7 @@ class HeldKarp(private val limiteDeCidades: Int = 22) : ResolvedorTsp {
         val k = n - 1                    // pontos 1..n-1 viram os bits 0..k-1
         val total = 1 shl k
         val dp = IntArray(total * k) { SEM_ARESTA }
+        var iteracoes = 0L
 
         for (j in 0 until k) {
             if (d.existeAresta(0, j + 1)) dp[(1 shl j) * k + j] = d[0, j + 1]
@@ -39,6 +40,7 @@ class HeldKarp(private val limiteDeCidades: Int = 22) : ResolvedorTsp {
         // quando é usado, pois toda transição vai para uma máscara maior.
         for (mask in 1 until total) {
             for (j in 0 until k) {
+                iteracoes++
                 if (mask and (1 shl j) == 0) continue
                 val atual = dp[mask * k + j]
                 if (atual >= SEM_ARESTA) continue
@@ -92,6 +94,6 @@ class HeldKarp(private val limiteDeCidades: Int = 22) : ResolvedorTsp {
         }
         reversa.add(0)
         reversa.reverse()
-        return SolucaoTsp(melhorCusto, reversa)
+        return SolucaoTsp(melhorCusto, reversa, iteracoes)
     }
 }
