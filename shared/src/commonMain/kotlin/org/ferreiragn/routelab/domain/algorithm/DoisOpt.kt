@@ -28,6 +28,7 @@ class DoisOpt : MelhoriaDeRota {
                     val b = t[i]
                     val c = t[j]
                     val e = t[(j + 1) % n]
+                    if (!distancias.existeAresta(a, c) || !distancias.existeAresta(b, e)) continue
                     val ganho = distancias[a, b].toLong() + distancias[c, e] -
                         distancias[a, c] - distancias[b, e]
                     if (ganho > 0) {

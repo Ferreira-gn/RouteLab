@@ -7,6 +7,7 @@ import kotlin.test.assertTrue
 import org.ferreiragn.routelab.application.AlgorithmOption
 import org.ferreiragn.routelab.application.RoutePlanner
 import org.ferreiragn.routelab.application.RoutePlanningResult
+import org.ferreiragn.routelab.application.RouteTableMode
 import org.ferreiragn.routelab.application.SyntheticCity
 import org.ferreiragn.routelab.domain.graph.StreetEdge
 import org.ferreiragn.routelab.domain.graph.StreetGraph
@@ -54,6 +55,23 @@ class RoutePlannerTest {
     }
 
     @Test
+    fun dijkstraTableUsesTheCheapestPathWhileDirectTableUsesOnlyTheStreetSegment() {
+        val graph = StreetGraph(
+            nodes = listOf(StreetNode(0, "Base", 0f, 0f), StreetNode(1, "A", 0f, 0f), StreetNode(2, "B", 0f, 0f)),
+            edges = listOf(StreetEdge(0, 1, 5), StreetEdge(1, 2, 3), StreetEdge(0, 2, 20)),
+        )
+        val planner = RoutePlanner(graph)
+
+        val dijkstra = planner.prepare(listOf(2), RouteTableMode.DIJKSTRA)
+        val direct = planner.prepare(listOf(2), RouteTableMode.DIRECT_EDGES)
+
+        assertEquals(8, dijkstra.distances[0, 1])
+        assertEquals(listOf(0, 1, 2), dijkstra.legs[0][1])
+        assertEquals(20, direct.distances[0, 1])
+        assertEquals(listOf(0, 2), direct.legs[0][1])
+    }
+
+    @Test
     fun plannerBuildsAValidClosedRouteFromTheSelectedAlerts() {
         val planner = RoutePlanner(SyntheticCity.graph)
         val problem = planner.prepare(listOf(1, 2, 4))
@@ -69,6 +87,24 @@ class RoutePlannerTest {
     }
 
     @Test
+    fun heuristicSolversBuildNonRepeatingDirectHamiltonianCyclesOnReferenceMaps() {
+        listOf(SyntheticCity.fivePointGraph, SyntheticCity.eighteenPointGraph).forEach { graph ->
+            val alerts = graph.nodes.filter { it.selectableAlert }.map { it.id }
+            val planner = RoutePlanner(graph)
+            val problem = planner.prepare(alerts, RouteTableMode.DIRECT_EDGES)
+
+            listOf(AlgorithmOption.NEAREST, AlgorithmOption.TWO_OPT).forEach { algorithm ->
+                val result = planner.solve(problem, algorithm)
+                val success = assertIs<RoutePlanningResult.Success>(result)
+                val stops = success.plan.stopIds.dropLast(1)
+                assertEquals(stops.size, stops.toSet().size)
+                assertEquals(graph.nodes.map { it.id }.toSet(), stops.toSet())
+                assertEquals(success.plan.stopIds.first(), success.plan.stopIds.last())
+            }
+        }
+    }
+
+    @Test
     fun plannerReportsAnUnreachableInstance() {
         val graph = StreetGraph(
             nodes = listOf(StreetNode(0, "Base", 0f, 0f), StreetNode(1, "A", 0f, 0f), StreetNode(2, "B", 0f, 0f)),
@@ -77,6 +113,27 @@ class RoutePlannerTest {
         val result = RoutePlanner(graph).solve(RoutePlanner(graph).prepare(listOf(1, 2)), AlgorithmOption.NEAREST)
 
         assertIs<RoutePlanningResult.Failure>(result)
+    }
+
+    @Test
+    fun directTableRejectsANonHamiltonianSelectedSubgraphButDijkstraCanCloseTheTour() {
+        val graph = StreetGraph(
+            nodes = listOf(StreetNode(0, "Base", 0f, 0f), StreetNode(1, "A", 0f, 0f), StreetNode(2, "B", 0f, 0f)),
+            edges = listOf(StreetEdge(0, 1, 4), StreetEdge(1, 2, 6)),
+        )
+        val planner = RoutePlanner(graph)
+
+        val withDijkstra = planner.solve(
+            planner.prepare(listOf(1, 2), RouteTableMode.DIJKSTRA),
+            AlgorithmOption.HELD_KARP,
+        )
+        val withoutDijkstra = planner.solve(
+            planner.prepare(listOf(1, 2), RouteTableMode.DIRECT_EDGES),
+            AlgorithmOption.HELD_KARP,
+        )
+
+        assertIs<RoutePlanningResult.Success>(withDijkstra)
+        assertIs<RoutePlanningResult.Failure>(withoutDijkstra)
     }
 }
 

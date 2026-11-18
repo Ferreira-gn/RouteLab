@@ -6,6 +6,8 @@ O MVP permite selecionar alertas no mapa, escolher entre Vizinho mais próximo, 
 
 O menu **Mapas** oferece três cenários reproduzíveis: o grafo de referência com 5 pontos, o grafo de referência com 18 pontos e a carta urbana sintética ampla. A troca de cenário recria a seleção de alertas e limpa qualquer rota calculada no mapa anterior; os dois primeiros usam uma apresentação neutra de grafo para facilitar a leitura da instância.
 
+Na seção **Informações**, o switch “Montar tabela com Dijkstra” permite comparar duas preparações da instância TSP na carta urbana. Ativado, o RouteLab calcula o menor caminho viário entre cada par de paradas e preserva os trechos para reconstrução da rota. Desativado, a tabela considera somente arestas diretas entre as paradas. Os mapas de referência com 5 e 18 pontos usam suas arestas diretas e têm ciclos hamiltonianos; nesses mapas o switch fica desabilitado. O Vizinho Mais Próximo possui um reparo limitado para encontrar o ciclo sem repetir paradas quando a decisão gulosa inicial fica presa.
+
 ## Executar
 
 ```bash

@@ -10,6 +10,11 @@ import org.ferreiragn.routelab.domain.algorithm.SolucaoTsp
 import org.ferreiragn.routelab.domain.algorithm.VizinhoMaisProximo
 import org.ferreiragn.routelab.domain.graph.StreetGraph
 
+enum class RouteTableMode(val title: String, val description: String) {
+    DIJKSTRA("Com Dijkstra", "Usa o menor caminho viário entre cada par de paradas."),
+    DIRECT_EDGES("Sem Dijkstra", "Usa somente arestas diretas entre as paradas."),
+}
+
 enum class AlgorithmCategory(val title: String) {
     FIXED("Fixo"),
     HEURISTIC("Heurístico"),
@@ -33,6 +38,7 @@ data class PreparedRouteProblem(
     val stopIds: List<Int>,
     val distances: MatrizDistancias,
     val legs: Array<Array<List<Int>?>>,
+    val tableMode: RouteTableMode,
 )
 
 data class RoutePlan(val stopIds: List<Int>, val roadPath: List<Int>, val cost: Long)
@@ -43,18 +49,23 @@ sealed interface RoutePlanningResult {
 }
 
 class RoutePlanner(private val graph: StreetGraph) {
-    fun prepare(alertIds: List<Int>): PreparedRouteProblem {
+    fun prepare(alertIds: List<Int>, tableMode: RouteTableMode = RouteTableMode.DIJKSTRA): PreparedRouteProblem {
         val stopIds = listOf(0) + alertIds.distinct()
         val legs = Array(stopIds.size) { Array<List<Int>?>(stopIds.size) { null } }
         val costs = Array(stopIds.size) { i ->
             IntArray(stopIds.size) { j ->
-                graph.shortestPath(stopIds[i], stopIds[j])?.let {
+                pathBetween(stopIds[i], stopIds[j], tableMode)?.let {
                     legs[i][j] = it.nodes
                     it.cost
                 } ?: MatrizDistancias.SEM_ARESTA
             }
         }
-        return PreparedRouteProblem(stopIds, MatrizDistancias(costs), legs)
+        return PreparedRouteProblem(stopIds, MatrizDistancias(costs), legs, tableMode)
+    }
+
+    private fun pathBetween(from: Int, to: Int, tableMode: RouteTableMode) = when (tableMode) {
+        RouteTableMode.DIJKSTRA -> graph.shortestPath(from, to)
+        RouteTableMode.DIRECT_EDGES -> graph.directPath(from, to)
     }
 
     fun solve(problem: PreparedRouteProblem, option: AlgorithmOption): RoutePlanningResult {

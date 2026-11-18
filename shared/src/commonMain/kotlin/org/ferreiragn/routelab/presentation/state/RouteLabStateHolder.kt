@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import org.ferreiragn.routelab.application.AlgorithmOption
 import org.ferreiragn.routelab.application.RoutePlanner
 import org.ferreiragn.routelab.application.RoutePlanningResult
+import org.ferreiragn.routelab.application.RouteTableMode
 import org.ferreiragn.routelab.application.SyntheticCity
 import org.ferreiragn.routelab.application.SyntheticMap
 import org.ferreiragn.routelab.domain.graph.StreetEdge
@@ -21,6 +22,7 @@ data class RouteLabState(
     val edges: List<StreetEdge> = SyntheticCity.graph.edges,
     val selectedAlerts: Set<Int> = SyntheticCity.alerts.take(3).map { it.id }.toSet(),
     val algorithm: AlgorithmOption = AlgorithmOption.NEAREST,
+    val routeTableMode: RouteTableMode = RouteTableMode.DIJKSTRA,
     val running: Boolean = false,
     val message: String? = null,
     val route: List<Int> = emptyList(),
@@ -40,10 +42,15 @@ enum class DrawerPanel(val title: String, val glyph: String) {
     ALGORITHMS("Algoritmos", "⌁"),
 }
 
-enum class MapOption(val title: String, val subtitle: String) {
-    FIVE_POINTS("Mapa com 5 pontos", "Instância pequena · referência didática"),
-    EIGHTEEN_POINTS("Mapa com 18 pontos", "Instância intermediária · referência didática"),
-    SYNTHETIC_MANHATTAN("Carta urbana", "Cenário amplo reproduzível · cidade esquemática");
+enum class MapOption(
+    val title: String,
+    val subtitle: String,
+    val usesDirectTable: Boolean,
+    val selectsAllAlerts: Boolean,
+) {
+    FIVE_POINTS("Mapa com 5 pontos", "Ciclo hamiltoniano direto · instância pequena", true, true),
+    EIGHTEEN_POINTS("Mapa com 18 pontos", "Ciclo hamiltoniano direto · instância intermediária", true, true),
+    SYNTHETIC_MANHATTAN("Carta urbana", "Grafo não hamiltoniano · cidade esquemática", false, false);
 
     val scenario: SyntheticMap
         get() = when (this) {
@@ -57,6 +64,7 @@ enum class ExecutionStatus { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED, FAILED
 
 data class ExecutionMetricsUiState(
     val algorithm: AlgorithmOption,
+    val routeTableMode: RouteTableMode,
     val elapsedNanos: Long,
     val graphNodes: Int,
     val graphEdges: Int,
@@ -69,6 +77,7 @@ data class ExecutionMetricsUiState(
 sealed interface RouteLabEvent {
     data class ToggleAlert(val id: Int) : RouteLabEvent
     data class SelectAlgorithm(val option: AlgorithmOption) : RouteLabEvent
+    data object ToggleDijkstra : RouteLabEvent
     data object Calculate : RouteLabEvent
     data object Cancel : RouteLabEvent
     data object ToggleDrawer : RouteLabEvent
@@ -82,7 +91,6 @@ sealed interface RouteLabEvent {
 
 class RouteLabStateHolder(
     private val scope: CoroutineScope,
-    private val planner: RoutePlanner = RoutePlanner(SyntheticCity.graph),
 ) {
     private val _state = MutableStateFlow(RouteLabState())
     val state: StateFlow<RouteLabState> = _state.asStateFlow()
@@ -96,6 +104,7 @@ class RouteLabStateHolder(
                 cancelCurrentExecution()
                 _state.value = _state.value.copy(algorithm = event.option)
             }
+            RouteLabEvent.ToggleDijkstra -> toggleDijkstra()
             RouteLabEvent.Calculate -> calculate()
             RouteLabEvent.Cancel -> cancelCurrentExecution()
             RouteLabEvent.ToggleDrawer -> _state.value = _state.value.copy(drawerOpen = !_state.value.drawerOpen)
@@ -113,15 +122,36 @@ class RouteLabStateHolder(
         }
     }
 
+    private fun toggleDijkstra() {
+        if (_state.value.running || _state.value.activeMap.usesDirectTable) return
+        val mode = if (_state.value.routeTableMode == RouteTableMode.DIJKSTRA) {
+            RouteTableMode.DIRECT_EDGES
+        } else {
+            RouteTableMode.DIJKSTRA
+        }
+        _state.value = _state.value.copy(
+            routeTableMode = mode,
+            route = emptyList(),
+            roadPath = emptyList(),
+            cost = null,
+            elapsedMillis = null,
+            lastExecution = null,
+            executionStatus = ExecutionStatus.IDLE,
+            message = "Tabela ${mode.title.lowercase()} selecionada.",
+        )
+    }
+
     private fun selectMap(map: MapOption) {
         if (_state.value.running || map == _state.value.activeMap) return
         val graph = SyntheticCity.graphFor(map.scenario)
-        val selectedAlerts = graph.nodes.filter { it.selectableAlert }.take(3).map { it.id }.toSet()
+        val alerts = graph.nodes.filter { it.selectableAlert }
+        val selectedAlerts = (if (map.selectsAllAlerts) alerts else alerts.take(3)).map { it.id }.toSet()
         _state.value = _state.value.copy(
             activeMap = map,
             nodes = graph.nodes,
             edges = graph.edges,
             selectedAlerts = selectedAlerts,
+            routeTableMode = if (map.usesDirectTable) RouteTableMode.DIRECT_EDGES else RouteTableMode.DIJKSTRA,
             route = emptyList(),
             roadPath = emptyList(),
             cost = null,
@@ -146,7 +176,7 @@ class RouteLabStateHolder(
         val planner = RoutePlanner(SyntheticCity.graphFor(snapshot.activeMap.scenario))
         _state.value = snapshot.copy(running = true, executionStatus = ExecutionStatus.RUNNING, message = null, route = emptyList(), roadPath = emptyList(), cost = null)
         calculation = scope.launch(Dispatchers.Default) {
-            val prepared = planner.prepare(snapshot.selectedAlerts.sorted())
+            val prepared = planner.prepare(snapshot.selectedAlerts.sorted(), snapshot.routeTableMode)
             var result: RoutePlanningResult? = null
             val elapsed = measureTime { result = planner.solve(prepared, snapshot.algorithm) }
             if (currentExecutionId != executionId) return@launch
@@ -160,14 +190,14 @@ class RouteLabStateHolder(
                     roadPath = resolved.plan.roadPath,
                     cost = resolved.plan.cost,
                     elapsedMillis = elapsed.inWholeMilliseconds,
-                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, resolved.plan.cost),
+                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, snapshot.routeTableMode, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, resolved.plan.cost),
                 )
                 is RoutePlanningResult.Failure -> _state.value.copy(
                     running = false,
                     executionStatus = ExecutionStatus.FAILED,
                     message = resolved.message,
                     elapsedMillis = elapsed.inWholeMilliseconds,
-                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, null),
+                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, snapshot.routeTableMode, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, null),
                 )
             }
         }

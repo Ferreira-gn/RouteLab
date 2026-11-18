@@ -82,4 +82,13 @@ class StreetGraph(
         }.reversed()
         return StreetPath(path, distances.getValue(to))
     }
+
+    /** Retorna somente o trecho direto; não procura caminhos intermediários. */
+    fun directPath(from: Int, to: Int): StreetPath? {
+        require(from in nodeIds && to in nodeIds) { "Caminho referencia um nó inexistente." }
+        if (from == to) return StreetPath(listOf(from), 0)
+        return adjacency.getValue(from)
+            .firstOrNull { it.to == to }
+            ?.let { StreetPath(listOf(from, to), it.cost) }
+    }
 }

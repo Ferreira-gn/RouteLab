@@ -1,6 +1,7 @@
 package org.ferreiragn.routelab.presentation.screens
 import org.ferreiragn.routelab.presentation.state.*
 import org.ferreiragn.routelab.presentation.components.*
+import org.ferreiragn.routelab.application.RouteTableMode
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,35 @@ fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, mod
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { onEvent(RouteLabEvent.Cancel) }, enabled = state.running) { Text("Cancelar") }
             OutlinedButton(onClick = { onEvent(RouteLabEvent.ResetExecution) }, enabled = !state.running) { Text("Reiniciar") }
+        }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Montar tabela com Dijkstra", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (state.activeMap.usesDirectTable) {
+                            "Matriz direta; o ciclo hamiltoniano é formado pelas arestas do mapa."
+                        } else if (state.routeTableMode == RouteTableMode.DIJKSTRA) {
+                            "Menores caminhos viários entre as paradas."
+                        } else {
+                            "Somente arestas diretas entre as paradas."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = state.routeTableMode == RouteTableMode.DIJKSTRA,
+                    onCheckedChange = { onEvent(RouteLabEvent.ToggleDijkstra) },
+                    enabled = !state.running && !state.activeMap.usesDirectTable,
+                )
+            }
         }
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text("Observabilidade", style = MaterialTheme.typography.titleMedium)
@@ -60,7 +91,7 @@ fun InformationPanel(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, mod
                 DrawerMetricCard("Pontos TSP", metrics.tspStops.toString(), Modifier.weight(1f))
                 DrawerMetricCard("Melhor referência", "Indisponível", Modifier.weight(1f))
             }
-            Text("Caminho mínimo: Dijkstra · preparação separada do TSP.", style = MaterialTheme.typography.bodySmall)
+            Text("Tabela: ${metrics.routeTableMode.title} · preparação separada do TSP.", style = MaterialTheme.typography.bodySmall)
             Text("Referência de ótimo, nós explorados e possibilidades avaliadas: indisponíveis nesta execução.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
