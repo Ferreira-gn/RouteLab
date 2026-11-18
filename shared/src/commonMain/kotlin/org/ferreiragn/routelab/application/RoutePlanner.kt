@@ -10,11 +10,23 @@ import org.ferreiragn.routelab.domain.algorithm.SolucaoTsp
 import org.ferreiragn.routelab.domain.algorithm.VizinhoMaisProximo
 import org.ferreiragn.routelab.domain.graph.StreetGraph
 
-enum class AlgorithmOption(val title: String, val description: String, val exact: Boolean) {
-    NEAREST("Vizinho mais próximo", "Constrói rapidamente uma rota escolhendo o alerta mais próximo.", false),
-    TWO_OPT("Vizinho + 2-opt", "Melhora a rota inicial trocando trechos que reduzem o custo.", false),
-    BRUTE_FORCE("Força bruta", "Testa todas as ordens; referência exata para instâncias pequenas.", true),
-    HELD_KARP("Held-Karp", "Programação dinâmica exata baseada em subconjuntos.", true),
+enum class AlgorithmCategory(val title: String) {
+    FIXED("Fixo"),
+    HEURISTIC("Heurístico"),
+    META_HEURISTIC("Meta-heurístico"),
+}
+
+enum class AlgorithmOption(
+    val title: String,
+    val description: String,
+    val exact: Boolean,
+    val category: AlgorithmCategory,
+    val complexity: String,
+) {
+    NEAREST("Vizinho mais próximo", "Constrói rapidamente uma rota escolhendo o alerta mais próximo.", false, AlgorithmCategory.HEURISTIC, "O(n²)"),
+    TWO_OPT("Vizinho + 2-opt", "Melhora a rota inicial trocando trechos que reduzem o custo.", false, AlgorithmCategory.HEURISTIC, "O(n² · iterações)"),
+    BRUTE_FORCE("Força bruta", "Testa todas as ordens; referência exata para instâncias pequenas.", true, AlgorithmCategory.FIXED, "O(n!)"),
+    HELD_KARP("Held-Karp", "Programação dinâmica exata baseada em subconjuntos.", true, AlgorithmCategory.FIXED, "O(n² · 2ⁿ)"),
 }
 
 data class PreparedRouteProblem(

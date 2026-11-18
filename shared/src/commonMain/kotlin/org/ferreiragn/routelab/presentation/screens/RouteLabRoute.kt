@@ -1,4 +1,5 @@
-package org.ferreiragn.routelab.presentation
+package org.ferreiragn.routelab.presentation.screens
+import org.ferreiragn.routelab.presentation.state.*
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState

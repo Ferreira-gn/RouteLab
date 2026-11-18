@@ -1,4 +1,4 @@
-package org.ferreiragn.routelab.presentation
+package org.ferreiragn.routelab.presentation.state
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +27,33 @@ data class RouteLabState(
     val cost: Long? = null,
     val elapsedMillis: Long? = null,
     val drawerOpen: Boolean = false,
+    val drawerPanel: DrawerPanel = DrawerPanel.INFORMATION,
+    val activeMap: MapOption = MapOption.SYNTHETIC_MANHATTAN,
+    val executionStatus: ExecutionStatus = ExecutionStatus.IDLE,
+    val lastExecution: ExecutionMetricsUiState? = null,
+)
+
+enum class DrawerPanel(val title: String, val glyph: String) {
+    INFORMATION("Informações", "◉"),
+    MAPS("Mapas", "⌖"),
+    ALGORITHMS("Algoritmos", "⌁"),
+}
+
+enum class MapOption(val title: String, val subtitle: String) {
+    SYNTHETIC_MANHATTAN("Manhattan sintético", "Cenário reproduzível · Nova York esquemática"),
+}
+
+enum class ExecutionStatus { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED, FAILED }
+
+data class ExecutionMetricsUiState(
+    val algorithm: AlgorithmOption,
+    val elapsedNanos: Long,
+    val graphNodes: Int,
+    val graphEdges: Int,
+    val tspStops: Int,
+    val routeCost: Long?,
+    val referenceCost: Long? = null,
+    val referenceIsProvenOptimal: Boolean = false,
 )
 
 sealed interface RouteLabEvent {
@@ -35,6 +62,12 @@ sealed interface RouteLabEvent {
     data object Calculate : RouteLabEvent
     data object Cancel : RouteLabEvent
     data object ToggleDrawer : RouteLabEvent
+    data class SelectDrawerPanel(val panel: DrawerPanel) : RouteLabEvent
+    data object CloseDrawer : RouteLabEvent
+    data object PauseExecution : RouteLabEvent
+    data object ResumeExecution : RouteLabEvent
+    data object ResetExecution : RouteLabEvent
+    data class SelectMap(val map: MapOption) : RouteLabEvent
 }
 
 class RouteLabStateHolder(
@@ -56,6 +89,17 @@ class RouteLabStateHolder(
             RouteLabEvent.Calculate -> calculate()
             RouteLabEvent.Cancel -> cancelCurrentExecution()
             RouteLabEvent.ToggleDrawer -> _state.value = _state.value.copy(drawerOpen = !_state.value.drawerOpen)
+            is RouteLabEvent.SelectDrawerPanel -> _state.value = _state.value.copy(drawerPanel = event.panel)
+            is RouteLabEvent.SelectMap -> if (!_state.value.running) _state.value = _state.value.copy(activeMap = event.map)
+            RouteLabEvent.CloseDrawer -> _state.value = _state.value.copy(drawerOpen = false)
+            RouteLabEvent.PauseExecution -> if (_state.value.running) {
+                executionId++
+                calculation?.cancel()
+                calculation = null
+                _state.value = _state.value.copy(running = false, executionStatus = ExecutionStatus.PAUSED, message = "Execução pausada.")
+            }
+            RouteLabEvent.ResumeExecution -> if (_state.value.executionStatus == ExecutionStatus.PAUSED) calculate()
+            RouteLabEvent.ResetExecution -> resetExecution()
         }
     }
 
@@ -70,7 +114,7 @@ class RouteLabStateHolder(
         calculation?.cancel()
         val currentExecutionId = ++executionId
         val snapshot = _state.value
-        _state.value = snapshot.copy(running = true, message = null, route = emptyList(), roadPath = emptyList(), cost = null)
+        _state.value = snapshot.copy(running = true, executionStatus = ExecutionStatus.RUNNING, message = null, route = emptyList(), roadPath = emptyList(), cost = null)
         calculation = scope.launch(Dispatchers.Default) {
             val prepared = planner.prepare(snapshot.selectedAlerts.sorted())
             var result: RoutePlanningResult? = null
@@ -80,16 +124,20 @@ class RouteLabStateHolder(
             _state.value = when (resolved) {
                 is RoutePlanningResult.Success -> _state.value.copy(
                     running = false,
+                    executionStatus = ExecutionStatus.COMPLETED,
                     message = "Rota validada: base → alertas selecionados → base.",
                     route = resolved.plan.stopIds,
                     roadPath = resolved.plan.roadPath,
                     cost = resolved.plan.cost,
                     elapsedMillis = elapsed.inWholeMilliseconds,
+                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, resolved.plan.cost),
                 )
                 is RoutePlanningResult.Failure -> _state.value.copy(
                     running = false,
+                    executionStatus = ExecutionStatus.FAILED,
                     message = resolved.message,
                     elapsedMillis = elapsed.inWholeMilliseconds,
+                    lastExecution = ExecutionMetricsUiState(snapshot.algorithm, elapsed.inWholeNanoseconds, snapshot.nodes.size, snapshot.edges.size, snapshot.selectedAlerts.size + 1, null),
                 )
             }
         }
@@ -100,7 +148,12 @@ class RouteLabStateHolder(
         calculation?.cancel()
         calculation = null
         if (_state.value.running) {
-            _state.value = _state.value.copy(running = false, message = "Execução cancelada.")
+            _state.value = _state.value.copy(running = false, executionStatus = ExecutionStatus.CANCELLED, message = "Execução cancelada.")
         }
+    }
+
+    private fun resetExecution() {
+        cancelCurrentExecution()
+        _state.value = _state.value.copy(executionStatus = ExecutionStatus.IDLE, message = null, route = emptyList(), roadPath = emptyList(), cost = null, elapsedMillis = null, lastExecution = null)
     }
 }

@@ -1,4 +1,4 @@
-package org.ferreiragn.routelab.presentation
+package org.ferreiragn.routelab.presentation.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

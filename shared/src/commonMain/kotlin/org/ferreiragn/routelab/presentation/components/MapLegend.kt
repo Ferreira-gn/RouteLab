@@ -1,4 +1,4 @@
-package org.ferreiragn.routelab.presentation
+package org.ferreiragn.routelab.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
