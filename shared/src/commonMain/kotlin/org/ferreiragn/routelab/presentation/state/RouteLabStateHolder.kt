@@ -30,10 +30,12 @@ data class RouteLabState(
     val cost: Long? = null,
     val elapsedMillis: Long? = null,
     val drawerOpen: Boolean = false,
+    val historyDrawerOpen: Boolean = false,
     val drawerPanel: DrawerPanel = DrawerPanel.INFORMATION,
     val activeMap: MapOption = MapOption.SYNTHETIC_MANHATTAN,
     val executionStatus: ExecutionStatus = ExecutionStatus.IDLE,
     val lastExecution: ExecutionMetricsUiState? = null,
+    val executionHistory: List<ExecutionMetricsUiState> = emptyList(),
 )
 
 enum class DrawerPanel(val title: String, val glyph: String) {
@@ -63,17 +65,21 @@ enum class MapOption(
 enum class ExecutionStatus { IDLE, RUNNING, PAUSED, COMPLETED, CANCELLED, FAILED }
 
 data class ExecutionMetricsUiState(
+    val id: Long,
+    val map: MapOption,
     val algorithm: AlgorithmOption,
     val routeTableMode: RouteTableMode,
     val elapsedNanos: Long,
     val graphNodes: Int,
     val graphEdges: Int,
-    val tspStops: Int,
     val routeCost: Long?,
     val visitedNodes: Int,
     val traversedEdges: Int,
     val iterations: Long,
     val processingLevel: ProcessingLevel,
+    val status: ExecutionStatus,
+    val selectedAlerts: List<Int>,
+    val message: String? = null,
     val referenceCost: Long? = null,
     val referenceIsProvenOptimal: Boolean = false,
 )
@@ -97,8 +103,10 @@ sealed interface RouteLabEvent {
     data object Calculate : RouteLabEvent
     data object Cancel : RouteLabEvent
     data object ToggleDrawer : RouteLabEvent
+    data object ToggleHistoryDrawer : RouteLabEvent
     data class SelectDrawerPanel(val panel: DrawerPanel) : RouteLabEvent
     data object CloseDrawer : RouteLabEvent
+    data object CloseHistoryDrawer : RouteLabEvent
     data object PauseExecution : RouteLabEvent
     data object ResumeExecution : RouteLabEvent
     data object ResetExecution : RouteLabEvent
@@ -112,6 +120,7 @@ class RouteLabStateHolder(
     val state: StateFlow<RouteLabState> = _state.asStateFlow()
     private var calculation: Job? = null
     private var executionId: Long = 0
+    private var nextExecutionRecordId: Long = 1
 
     fun onEvent(event: RouteLabEvent) {
         if (_state.value.message != null) {
@@ -126,10 +135,18 @@ class RouteLabStateHolder(
             RouteLabEvent.ToggleDijkstra -> toggleDijkstra()
             RouteLabEvent.Calculate -> calculate()
             RouteLabEvent.Cancel -> cancelCurrentExecution()
-            RouteLabEvent.ToggleDrawer -> _state.value = _state.value.copy(drawerOpen = !_state.value.drawerOpen)
+            RouteLabEvent.ToggleDrawer -> _state.value = _state.value.copy(
+                drawerOpen = !_state.value.drawerOpen,
+                historyDrawerOpen = false,
+            )
+            RouteLabEvent.ToggleHistoryDrawer -> _state.value = _state.value.copy(
+                historyDrawerOpen = !_state.value.historyDrawerOpen,
+                drawerOpen = false,
+            )
             is RouteLabEvent.SelectDrawerPanel -> _state.value = _state.value.copy(drawerPanel = event.panel)
             is RouteLabEvent.SelectMap -> selectMap(event.map)
             RouteLabEvent.CloseDrawer -> _state.value = _state.value.copy(drawerOpen = false)
+            RouteLabEvent.CloseHistoryDrawer -> _state.value = _state.value.copy(historyDrawerOpen = false)
             RouteLabEvent.PauseExecution -> if (_state.value.running) {
                 executionId++
                 calculation?.cancel()
@@ -190,6 +207,7 @@ class RouteLabStateHolder(
         calculation?.cancel()
         val currentExecutionId = ++executionId
         val snapshot = _state.value
+        val executionRecordId = nextExecutionRecordId++
         val planner = RoutePlanner(SyntheticCity.graphFor(snapshot.activeMap.scenario))
         _state.value = snapshot.copy(running = true, executionStatus = ExecutionStatus.RUNNING, message = null, route = emptyList(), roadPath = emptyList(), cost = null)
         calculation = scope.launch(Dispatchers.Default) {
@@ -199,47 +217,62 @@ class RouteLabStateHolder(
             if (currentExecutionId != executionId) return@launch
             val resolved = result ?: return@launch
             _state.value = when (resolved) {
-                is RoutePlanningResult.Success -> _state.value.copy(
-                    running = false,
-                    executionStatus = ExecutionStatus.COMPLETED,
-                    message = null,
-                    route = resolved.plan.stopIds,
-                    roadPath = resolved.plan.roadPath,
-                    cost = resolved.plan.cost,
-                    elapsedMillis = elapsed.inWholeMilliseconds,
-                    lastExecution = ExecutionMetricsUiState(
+                is RoutePlanningResult.Success -> {
+                    val metrics = ExecutionMetricsUiState(
+                        id = executionRecordId,
+                        map = snapshot.activeMap,
                         algorithm = snapshot.algorithm,
                         routeTableMode = snapshot.routeTableMode,
                         elapsedNanos = elapsed.inWholeNanoseconds,
                         graphNodes = snapshot.nodes.size,
                         graphEdges = snapshot.edges.size,
-                        tspStops = snapshot.selectedAlerts.size + 1,
                         routeCost = resolved.plan.cost,
                         visitedNodes = resolved.plan.roadPath.toSet().size,
                         traversedEdges = (resolved.plan.roadPath.size - 1).coerceAtLeast(0),
                         iterations = resolved.plan.iterations,
                         processingLevel = processingLevel(resolved.plan.iterations),
-                    ),
-                )
-                is RoutePlanningResult.Failure -> _state.value.copy(
-                    running = false,
-                    executionStatus = ExecutionStatus.FAILED,
-                    message = resolved.message.takeIf { resolved.isComputationalLimit },
-                    elapsedMillis = elapsed.inWholeMilliseconds,
-                    lastExecution = ExecutionMetricsUiState(
+                        status = ExecutionStatus.COMPLETED,
+                        selectedAlerts = snapshot.selectedAlerts.sorted(),
+                    )
+                    _state.value.copy(
+                        running = false,
+                        executionStatus = ExecutionStatus.COMPLETED,
+                        message = null,
+                        route = resolved.plan.stopIds,
+                        roadPath = resolved.plan.roadPath,
+                        cost = resolved.plan.cost,
+                        elapsedMillis = elapsed.inWholeMilliseconds,
+                        lastExecution = metrics,
+                        executionHistory = _state.value.executionHistory + metrics,
+                    )
+                }
+                is RoutePlanningResult.Failure -> {
+                    val metrics = ExecutionMetricsUiState(
+                        id = executionRecordId,
+                        map = snapshot.activeMap,
                         algorithm = snapshot.algorithm,
                         routeTableMode = snapshot.routeTableMode,
                         elapsedNanos = elapsed.inWholeNanoseconds,
                         graphNodes = snapshot.nodes.size,
                         graphEdges = snapshot.edges.size,
-                        tspStops = snapshot.selectedAlerts.size + 1,
                         routeCost = null,
                         visitedNodes = 0,
                         traversedEdges = 0,
                         iterations = 0,
                         processingLevel = ProcessingLevel.LOW,
-                    ),
-                )
+                        status = ExecutionStatus.FAILED,
+                        selectedAlerts = snapshot.selectedAlerts.sorted(),
+                        message = resolved.message,
+                    )
+                    _state.value.copy(
+                        running = false,
+                        executionStatus = ExecutionStatus.FAILED,
+                        message = resolved.message.takeIf { resolved.isComputationalLimit },
+                        elapsedMillis = elapsed.inWholeMilliseconds,
+                        lastExecution = metrics,
+                        executionHistory = _state.value.executionHistory + metrics,
+                    )
+                }
             }
         }
     }

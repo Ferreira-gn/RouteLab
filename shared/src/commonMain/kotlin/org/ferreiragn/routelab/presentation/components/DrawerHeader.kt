@@ -11,11 +11,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 @Composable
-fun DrawerHeader(onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun DrawerHeader(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "Centro de controle",
+    subtitle: String = "Gerencie a missão e observe a busca.",
+) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) {
-            Text("Centro de controle", style = MaterialTheme.typography.titleLarge)
-            Text("Gerencie a missão e observe a busca.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onClose) { Text("×", style = MaterialTheme.typography.headlineSmall) }
     }

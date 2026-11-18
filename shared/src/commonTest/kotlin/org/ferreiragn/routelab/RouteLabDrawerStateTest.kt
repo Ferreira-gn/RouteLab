@@ -29,4 +29,21 @@ class RouteLabDrawerStateTest {
         assertEquals(DrawerPanel.ALGORITHMS, holder.state.value.drawerPanel)
         scope.cancel()
     }
+
+    @Test
+    fun historyDrawerIsExclusiveToControlDrawer() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val holder = RouteLabStateHolder(scope)
+
+        holder.onEvent(RouteLabEvent.ToggleHistoryDrawer)
+
+        assertTrue(holder.state.value.historyDrawerOpen)
+        assertFalse(holder.state.value.drawerOpen)
+
+        holder.onEvent(RouteLabEvent.ToggleDrawer)
+
+        assertTrue(holder.state.value.drawerOpen)
+        assertFalse(holder.state.value.historyDrawerOpen)
+        scope.cancel()
+    }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modifier: Modifier = Modifier) {
+    val floatingActionButtonBottomPadding = 40.dp
     val palette = darkColorScheme(
         primary = androidx.compose.ui.graphics.Color(0xFFC5A8FF),
         secondary = androidx.compose.ui.graphics.Color(0xFFFFA45B),
@@ -39,8 +40,12 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
     )
     MaterialTheme(colorScheme = palette) {
         Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).onPreviewKeyEvent { event ->
-            if (event.key == Key.Escape && event.type == KeyEventType.KeyUp && state.drawerOpen) {
-                onEvent(RouteLabEvent.CloseDrawer)
+            if (event.key == Key.Escape && event.type == KeyEventType.KeyUp) {
+                when {
+                    state.historyDrawerOpen -> onEvent(RouteLabEvent.CloseHistoryDrawer)
+                    state.drawerOpen -> onEvent(RouteLabEvent.CloseDrawer)
+                    else -> return@onPreviewKeyEvent false
+                }
                 true
             } else false
         }) {
@@ -49,12 +54,22 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
             ) {
                 MapViewport(state = state, onEvent = onEvent, modifier = Modifier.weight(1f))
             }
-            if (state.drawerOpen) {
+            if (state.drawerOpen || state.historyDrawerOpen) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.22f))
-                        .pointerInput(Unit) { detectTapGestures { onEvent(RouteLabEvent.CloseDrawer) } },
+                        .pointerInput(state.drawerOpen, state.historyDrawerOpen) {
+                            detectTapGestures {
+                                onEvent(
+                                    if (state.historyDrawerOpen) {
+                                        RouteLabEvent.CloseHistoryDrawer
+                                    } else {
+                                        RouteLabEvent.CloseDrawer
+                                    },
+                                )
+                            }
+                        },
                 )
             }
             AnimatedVisibility(
@@ -65,10 +80,29 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
             ) {
                 RouteLabDrawer(state = state, onEvent = onEvent)
             }
-            if (!state.drawerOpen) {
+            AnimatedVisibility(
+                visible = state.historyDrawerOpen,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(top = 16.dp, bottom = 16.dp, end = 16.dp),
+                enter = slideInHorizontally { it } + fadeIn(),
+                exit = slideOutHorizontally { it } + fadeOut(),
+            ) {
+                ExecutionHistoryDrawer(
+                    executions = state.executionHistory,
+                    onClose = { onEvent(RouteLabEvent.CloseHistoryDrawer) },
+                )
+            }
+            if (!state.drawerOpen && !state.historyDrawerOpen) {
+                FloatingActionButton(
+                    onClick = { onEvent(RouteLabEvent.ToggleHistoryDrawer) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = floatingActionButtonBottomPadding + 64.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Text("▤", style = MaterialTheme.typography.titleLarge)
+                }
                 FloatingActionButton(
                     onClick = { onEvent(RouteLabEvent.ToggleDrawer) },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = floatingActionButtonBottomPadding),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
