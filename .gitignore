@@ -1,5 +1,8 @@
 *.iml
 .kotlin
+/temp
+/skills
+AGENTS.md
 .gradle
 **/build/
 xcuserdata
