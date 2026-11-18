@@ -89,6 +89,7 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
                 ExecutionHistoryDrawer(
                     executions = state.executionHistory,
                     onClose = { onEvent(RouteLabEvent.CloseHistoryDrawer) },
+                    onClear = { onEvent(RouteLabEvent.ClearExecutionHistory) },
                 )
             }
             if (!state.drawerOpen && !state.historyDrawerOpen) {
@@ -98,7 +99,7 @@ fun RouteLabScreen(state: RouteLabState, onEvent: (RouteLabEvent) -> Unit, modif
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Text("▤", style = MaterialTheme.typography.titleLarge)
+                    Text("↺", style = MaterialTheme.typography.titleLarge)
                 }
                 FloatingActionButton(
                     onClick = { onEvent(RouteLabEvent.ToggleDrawer) },

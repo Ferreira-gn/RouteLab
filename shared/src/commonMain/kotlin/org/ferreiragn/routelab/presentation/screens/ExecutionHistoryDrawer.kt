@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import org.ferreiragn.routelab.presentation.state.ExecutionMetricsUiState
 fun ExecutionHistoryDrawer(
     executions: List<ExecutionMetricsUiState>,
     onClose: () -> Unit,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expandedExecutionId by remember { mutableStateOf<Long?>(null) }
@@ -48,6 +50,13 @@ fun ExecutionHistoryDrawer(
                 title = "Histórico de execuções",
                 subtitle = "Consulte os dados das rotas calculadas.",
             )
+            OutlinedButton(
+                onClick = onClear,
+                enabled = executions.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Limpar histórico")
+            }
             if (executions.isEmpty()) {
                 Column(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),

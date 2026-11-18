@@ -104,6 +104,7 @@ sealed interface RouteLabEvent {
     data object Cancel : RouteLabEvent
     data object ToggleDrawer : RouteLabEvent
     data object ToggleHistoryDrawer : RouteLabEvent
+    data object ClearExecutionHistory : RouteLabEvent
     data class SelectDrawerPanel(val panel: DrawerPanel) : RouteLabEvent
     data object CloseDrawer : RouteLabEvent
     data object CloseHistoryDrawer : RouteLabEvent
@@ -143,6 +144,7 @@ class RouteLabStateHolder(
                 historyDrawerOpen = !_state.value.historyDrawerOpen,
                 drawerOpen = false,
             )
+            RouteLabEvent.ClearExecutionHistory -> _state.value = _state.value.copy(executionHistory = emptyList())
             is RouteLabEvent.SelectDrawerPanel -> _state.value = _state.value.copy(drawerPanel = event.panel)
             is RouteLabEvent.SelectMap -> selectMap(event.map)
             RouteLabEvent.CloseDrawer -> _state.value = _state.value.copy(drawerOpen = false)
